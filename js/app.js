@@ -1,19 +1,14 @@
 const LOG_CONFIG = window.LOG_CONFIG || {};
 
 function sendLog(text) {
-  if (!LOG_CONFIG.token || !LOG_CONFIG.chatId) {
-    return Promise.reject(new Error("no config"));
+  if (!LOG_CONFIG.endpoint || LOG_CONFIG.endpoint.indexOf("PASTE") === 0) {
+    return Promise.reject(new Error("no endpoint"));
   }
-  return fetch(`https://api.telegram.org/bot${LOG_CONFIG.token}/sendMessage`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      chat_id: LOG_CONFIG.chatId,
-      text: text,
-      disable_web_page_preview: true,
-    }),
-  }).then((r) => {
-    if (!r.ok) throw new Error("telegram error " + r.status);
+  const url = new URL(LOG_CONFIG.endpoint);
+  url.searchParams.set("key", LOG_CONFIG.key || "");
+  url.searchParams.set("text", text);
+  return fetch(url.toString(), { method: "GET", cache: "no-store" }).then((r) => {
+    if (!r.ok) throw new Error("relay error " + r.status);
     return r.json();
   });
 }
